@@ -15,6 +15,12 @@ const SNIPE_MS = 30_000; // bid trong 30s cuối => cộng thêm 30s (chống bi
 
 let db = { users: {}, sessions: {}, auctions: {} };
 try { db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { /* lần chạy đầu */ }
+for (const rec of Object.values(db.users || {})) {
+  rec.wallet = rec.wallet || { balance: 0, holds: {}, transactions: [] };
+  rec.wallet.balance = Number.isSafeInteger(rec.wallet.balance) ? rec.wallet.balance : 0;
+  rec.wallet.holds = rec.wallet.holds || {};
+  rec.wallet.transactions = Array.isArray(rec.wallet.transactions) ? rec.wallet.transactions : [];
+}
 let saveTimer;
 const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => fs.writeFile(DB_FILE, JSON.stringify(db), () => {}), 300); };
 
@@ -150,7 +156,7 @@ const hash = (pw, salt = crypto.randomBytes(16).toString('hex')) =>
 const login = (ws, user) => {
   const token = crypto.randomBytes(24).toString('hex');
   db.sessions[token] = user; ws.user = user; save();
-  send(ws, 'auth', { user, token, watch: wl(user) });
+  send(ws, 'auth', { user, token, watch: wl(user), wallet: walletView(user) });
   if (ws.room) presence(ws.room);
 };
 
@@ -167,15 +173,28 @@ const H = {
     const rec = db.users[str(m.username, 20).toLowerCase()];
     const pw = typeof m.password === 'string' ? m.password : '';
     if (!rec) return err(ws, 'Sai tên đăng nhập hoặc mật khẩu');
-    const a = Buffer.from(hash(pw, rec.salt).hash), b = Buffer.from(rec.hash);
-    if (!crypto.timingSafeEqual(a, b)) return err(ws, 'Sai tên đăng nhập hoặc mật khẩu');
+    const a = Buffer.from(hash(pw, rec.salt).hash, 'hex'), b = Buffer.from(rec.hash || '', 'hex');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return err(ws, 'Sai tên đăng nhập hoặc mật khẩu');
     login(ws, rec.name);
   },
   resume(ws, m) {
     const u = db.sessions[m.token];
-    if (u) { ws.user = u; send(ws, 'auth', { user: u, token: m.token, watch: wl(u) }); if (ws.room) presence(ws.room); }
+    if (u) { ws.user = u; send(ws, 'auth', { user: u, token: m.token, watch: wl(u), wallet: walletView(u) }); if (ws.room) presence(ws.room); }
   },
-  logout(ws, m) { delete db.sessions[m.token]; ws.user = null; save(); if (ws.room) presence(ws.room); },
+  wallet(ws) {
+    if (!ws.user) return err(ws, 'Hãy đăng nhập để xem ví');
+    send(ws, 'wallet', walletView(ws.user));
+  },
+  deposit(ws, m) {
+    if (!ws.user) return err(ws, 'Hãy đăng nhập để nạp ví');
+    const amount = int(m.amount);
+    if (!(amount >= 10000 && amount <= 100000000)) return err(ws, 'Số tiền nạp từ 10.000 đến 100.000.000 ₫');
+    const wallet = walletOf(ws.user);
+    if (wallet.balance + amount > 1e11) return err(ws, 'Số dư ví vượt giới hạn cho phép');
+    wallet.balance += amount;
+    walletTx(ws.user, 'deposit', amount, 'Nạp ví mô phỏng');
+    save(); sendWallet(ws.user);
+  },
   create(ws, m) {
     if (!ws.user) return err(ws, 'Hãy đăng nhập để đăng đấu giá');
     const title = str(m.title, 80), desc = str(m.desc, 500);
@@ -205,10 +224,20 @@ const H = {
     if (top && top.user === ws.user) return err(ws, 'Bạn đang là người trả giá cao nhất');
     const min = top ? top.amount + a.increment : a.startPrice;
     if (!(amount >= min && amount <= 1e11)) return err(ws, 'Giá tối thiểu hiện tại: ' + min.toLocaleString('vi-VN') + ' ₫');
+    const wallet = walletOf(ws.user);
+    if (!wallet) return err(ws, 'Không tìm thấy ví người dùng');
+    const ownHold = wallet.holds[a.id] || 0;
+    if (amount > wallet.balance - heldOf(wallet) + ownHold) return err(ws, 'Số dư khả dụng không đủ. Hãy nạp thêm tiền vào ví.');
+    if (top) {
+      releaseHold(top.user, a.id);
+      sendWallet(top.user);
+    }
+    wallet.holds[a.id] = amount;
+    walletTx(ws.user, 'hold', amount, 'Giữ tiền cho “' + a.title + '”');
     a.bids.push({ user: ws.user, amount, at: Date.now() });
     let extended = false;
     if (a.endsAt - Date.now() < SNIPE_MS) { a.endsAt += SNIPE_MS; extended = true; a.w30 = a.w10 = false; }
-    save();
+    save(); sendWallet(ws.user);
     log(a, { k: 'bid', user: ws.user, amount, extended });
     broadcast('auction', { a: view(a), extended });
     if (top) sendUser(top.user, 'outbid', { id: a.id, title: a.title, amount });
@@ -222,6 +251,13 @@ const H = {
     if (a.seller === ws.user) return err(ws, 'Bạn không thể mua phiên của chính mình');
     const top = a.bids.at(-1);
     if (!a.buyNow || (top && top.amount >= a.buyNow)) return err(ws, 'Phiên này không còn giá mua ngay');
+    const wallet = walletOf(ws.user);
+    if (!wallet) return err(ws, 'Không tìm thấy ví người dùng');
+    if (a.buyNow > wallet.balance - heldOf(wallet)) return err(ws, 'Số dư khả dụng không đủ để mua ngay');
+    if (top) { releaseHold(top.user, a.id); sendWallet(top.user); }
+    wallet.holds[a.id] = a.buyNow;
+    walletTx(ws.user, 'hold', a.buyNow, 'Giữ tiền mua ngay “' + a.title + '”');
+    sendWallet(ws.user);
     a.bids.push({ user: ws.user, amount: a.buyNow, at: Date.now() });
     a.endsAt = Date.now(); save(); // vòng lặp 1 giây sẽ chốt phiên và thông báo người thắng
     log(a, { k: 'sys', text: `${ws.user} đã mua ngay với ${vnd(a.buyNow)}. Phiên chốt!` });
@@ -304,6 +340,30 @@ setInterval(() => {
     if (a.status !== 'active' || a.endsAt > now) continue;
     a.status = 'ended';
     const top = a.bids[a.bids.length - 1];
+    if (top) {
+      const buyerWallet = walletOf(top.user);
+      if (buyerWallet) {
+        const paid = buyerWallet.holds[a.id] || top.amount;
+        buyerWallet.balance = Math.max(0, buyerWallet.balance - paid);
+        delete buyerWallet.holds[a.id];
+        walletTx(top.user, 'purchase', paid, 'Thanh toán “' + a.title + '”');
+        sendWallet(top.user);
+      }
+      const sellerWallet = walletOf(a.seller);
+      if (sellerWallet) {
+        sellerWallet.balance += top.amount;
+        walletTx(a.seller, 'sale', top.amount, 'Bán “' + a.title + '”');
+        sendWallet(a.seller);
+      }
+      for (const bid of a.bids) {
+        if (bid.user !== top.user) {
+          releaseHold(bid.user, a.id);
+          sendWallet(bid.user);
+        }
+      }
+    } else {
+      for (const bid of a.bids) { releaseHold(bid.user, a.id); sendWallet(bid.user); }
+    }
     a.winner = top ? top.user : null; save();
     broadcast('auction', { a: view(a) });
     log(a, { k: 'sys', text: top ? `Phiên kết thúc. Người thắng: ${top.user} với ${vnd(top.amount)}.` : 'Phiên kết thúc, không có người thắng.' });
@@ -316,3 +376,31 @@ setInterval(() => {
 setInterval(() => wss.clients.forEach(c => { if (!c.isAlive) return c.terminate(); c.isAlive = false; c.ping(); }), 30_000);
 
 server.listen(PORT, () => console.log(`Live Auction chạy tại http://localhost:${PORT} | MC AI: ${GEMINI_KEY ? 'Gemini ' + GEMINI_MODEL : 'tắt (chế độ câu mẫu)'}`));
+
+const walletOf = name => {
+  const rec = name && db.users[String(name).toLowerCase()];
+  if (!rec) return null;
+  rec.wallet = rec.wallet || { balance: 0, holds: {}, transactions: [] };
+  rec.wallet.holds = rec.wallet.holds || {};
+  rec.wallet.transactions = Array.isArray(rec.wallet.transactions) ? rec.wallet.transactions : [];
+  return rec.wallet;
+};
+const heldOf = wallet => Object.values(wallet.holds || {}).reduce((n, v) => n + (Number(v) || 0), 0);
+const walletView = name => {
+  const wallet = walletOf(name);
+  if (!wallet) return { balance: 0, held: 0, available: 0, transactions: [] };
+  const held = heldOf(wallet);
+  return { balance: wallet.balance, held, available: wallet.balance - held, transactions: wallet.transactions.slice(-20).reverse() };
+};
+const walletTx = (name, type, amount, title = '') => {
+  const wallet = walletOf(name); if (!wallet) return;
+  wallet.transactions.push({ type, amount, title, at: Date.now() });
+  if (wallet.transactions.length > 100) wallet.transactions.shift();
+};
+const sendWallet = name => sendUser(name, 'wallet', walletView(name));
+const releaseHold = (name, auctionId) => {
+  const wallet = walletOf(name); if (!wallet) return 0;
+  const amount = wallet.holds[auctionId] || 0;
+  delete wallet.holds[auctionId];
+  return amount;
+};

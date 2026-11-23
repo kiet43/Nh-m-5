@@ -1043,6 +1043,20 @@ dialog.room[open] { display: flex; flex-direction: column; }
 </dialog>
 <div id="toasts" aria-live="polite"></div>
 
+<dialog id="dWallet"><form id="fWallet">
+  <h2>Ví đấu giá</h2>
+  <p class="hint">Ví nội bộ mô phỏng cho đồ án. Tiền giữ không trừ khi bị vượt giá; chỉ trừ khi bạn thắng phiên.</p>
+  <div class="pbox">
+    <div class="lbl">Số dư khả dụng</div>
+    <div class="price num" id="walletAvailable">0 ₫</div>
+    <div class="meta"><span id="walletBalance">Tổng: 0 ₫</span><span id="walletHeld">Đang giữ: 0 ₫</span></div>
+  </div>
+  <label class="f">Nạp thử (₫)<input name="amount" id="walletAmount" type="number" min="10000" step="10000" value="100000" required></label>
+  <div class="row"><button type="button" class="pri" id="walletDeposit">Nạp ví mô phỏng</button><button type="button" data-close>Đóng</button></div>
+  <h4>Lịch sử ví</h4>
+  <div class="hist" id="walletHistory"><div>Chưa có giao dịch</div></div>
+</form></dialog>
+
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -1055,6 +1069,7 @@ const money = n => new Intl.NumberFormat('vi-VN').format(n) + ' ₫';
 const nowS = () => Date.now() + offset;
 let watch = new Set(), pending = [], uploading = 0;
 let ws, retry = 0, offset = 0, user = null, token = localStorage.getItem('token'), sel = null, mode = 'login';
+let wallet = { balance: 0, held: 0, available: 0, transactions: [] };
 const auctions = new Map(), mcLog = [];
 
 function toast(msg, err) { const t = h('div', { class: 'toast' + (err ? ' err' : '') }, msg); $('#toasts').append(t); setTimeout(() => t.remove(), 5000); }
@@ -1082,7 +1097,8 @@ const on = {
     offset = m.now - Date.now(); auctions.clear(); m.auctions.forEach(a => auctions.set(a.id, a)); render();
     if (sel) send('join', { id: sel }); else if (location.hash.length > 1 && auctions.has(location.hash.slice(1))) openView(location.hash.slice(1)); },
   online(m) { $('#online').textContent = m.n + ' online'; },
-  auth(m) { user = m.user; token = m.token; watch = new Set(m.watch || []); localStorage.setItem('token', token); $('#dAuth').close(); userBox(); render(); if (sel) renderView(true); toast('Xin chào ' + user + '! Bạn có thể đặt giá ngay.'); },
+  wallet(m) { wallet = m; renderWallet(); userBox(); if (sel) renderView(true); },
+  auth(m) { user = m.user; token = m.token; wallet = m.wallet || wallet; watch = new Set(m.watch || []); localStorage.setItem('token', token); $('#dAuth').close(); userBox(); renderWallet(); render(); if (sel) renderView(true); toast('Xin chào ' + user + '! Bạn có thể đặt giá ngay.'); },
   auction(m) {
     auctions.set(m.a.id, m.a); render(m.a.id); if (sel === m.a.id) renderView(true);
     if (m.extended && sel === m.a.id) toast('Bid phút chót: phiên được cộng thêm 30 giây');
@@ -1101,9 +1117,29 @@ const on = {
   },
 };
 
+function renderWallet() {
+  if (!$('#walletAvailable')) return;
+  $('#walletAvailable').textContent = money(wallet.available || 0);
+  $('#walletBalance').textContent = 'Tổng: ' + money(wallet.balance || 0);
+  $('#walletHeld').textContent = 'Đang giữ: ' + money(wallet.held || 0);
+  const history = $('#walletHistory');
+  if (!wallet.transactions || !wallet.transactions.length) {
+    history.replaceChildren(h('div', {}, 'Chưa có giao dịch'));
+  } else {
+    history.replaceChildren(...wallet.transactions.map(t => {
+      const sign = t.type === 'deposit' || t.type === 'sale' ? '+' : '-';
+      const label = t.type === 'deposit' ? 'Nạp ví' : t.type === 'sale' ? 'Bán hàng' : t.type === 'purchase' ? 'Thanh toán' : t.type === 'hold' ? 'Giữ tiền' : t.type;
+      return h('div', {}, h('span', {}, label + ' · ' + (t.title || '')), h('span', { class: 'num' }, sign + money(t.amount) + ' · ' + new Date(t.at).toLocaleTimeString('vi-VN')));
+    }));
+  }
+}
+function openWallet() {
+  if (!user) { toast('Đăng nhập để nạp ví', true); return openAuth('login'); }
+  send('wallet'); if (!$('#dWallet').open) $('#dWallet').showModal();
+}
 function userBox() {
   const box = $('#userbox'); box.replaceChildren();
-  if (user) box.append(h('span', {}, 'Xin chào, ', h('b', {}, user)), h('button', { onclick() { send('logout', { token }); localStorage.removeItem('token'); token = user = null; watch = new Set(); userBox(); render(); if (sel) renderView(true); } }, 'Đăng xuất'));
+  if (user) box.append(h('span', {}, 'Xin chào, ', h('b', {}, user)), h('button', { onclick: openWallet }, 'Ví ' + money(wallet.available || 0)), h('button', { onclick() { send('logout', { token }); localStorage.removeItem('token'); token = user = null; wallet = { balance: 0, held: 0, available: 0, transactions: [] }; watch = new Set(); userBox(); render(); if (sel) renderView(true); } }, 'Đăng xuất'));
   else box.append(h('button', { class: 'pri', onclick: () => openAuth('login') }, 'Đăng nhập / Đăng ký'));
   $('#intro').hidden = !!user || localStorage.getItem('hideIntro') === '1';
 }
@@ -1201,7 +1237,7 @@ function renderView(keep) {
   const top = a.bids.at(-1), min = top ? top.amount + a.increment : a.startPrice, over = isOver(a), m = mine(a);
   const input = h('input', { id: 'bidAmt', type: 'number', min, step: a.increment, value: old || min, 'aria-label': 'Số tiền bạn trả' });
   const go = h('button', { class: 'pri', onclick: () => send('bid', { id: a.id, amount: Number(input.value) }) }, 'Đặt giá');
-  const reason = over ? null : !user ? 'login' : a.seller === user ? 'Đây là phiên của bạn nên bạn không thể đặt giá.' : top && top.user === user ? 'Bạn đang dẫn đầu. Chờ người khác trả cao hơn thì bạn mới đặt tiếp được.' : null;
+  const reason = over ? null : !user ? 'login' : a.seller === user ? 'Đây là phiên của bạn nên bạn không thể đặt giá.' : top && top.user === user ? 'Bạn đang dẫn đầu. Chờ người khác trả cao hơn thì bạn mới đặt tiếp được.' : (wallet.available || 0) < min ? 'Số dư khả dụng không đủ cho mức giá này.' : null;
   const can = !over && user && !reason;
   input.disabled = go.disabled = !can;
   $('#rTitle').textContent = a.title;
@@ -1259,6 +1295,17 @@ $('#fChat').onsubmit = e => { e.preventDefault(); const i = $('#chatIn'); if (!u
 let lastTyp = 0;
 $('#chatIn').addEventListener('input', () => { if (user && ws.readyState === 1 && Date.now() - lastTyp > 2000) { lastTyp = Date.now(); ws.send('{"t":"typing"}'); } });
 setInterval(updTyping, 1000);
+
+const walletDepositButton = document.getElementById('walletDeposit');
+if (walletDepositButton) {
+  walletDepositButton.addEventListener('click', () => {
+    if (!user) { toast('Đăng nhập để nạp ví', true); return openAuth('login'); }
+    const amount = Number(document.getElementById('walletAmount').value);
+    if (!(amount >= 10000 && amount <= 100000000)) return toast('Số tiền nạp từ 10.000 đến 100.000.000 ₫', true);
+    send('deposit', { amount });
+  });
+}
+
 userBox(); connect();
 </script>
 </body>

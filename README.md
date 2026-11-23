@@ -19,6 +19,7 @@ Sàn đấu giá **thời gian thực** viết bằng Node.js và **WebSocket** 
 - Tự kết nối lại (exponential backoff), heartbeat ping/pong phát hiện kết nối chết
 - Lưu dữ liệu vào `data.json`, khởi động lại không mất phiên
 - Giao diện sáng/tối theo hệ thống, dùng được bằng bàn phím, hỗ trợ mobile
+- **Ví nội bộ mô phỏng**: xem số dư khả dụng, nạp ví thử, tiền giữ khi đang bid, hoàn tiền giữ khi bị vượt giá và thanh toán tự động khi thắng phiên
 
 ## Chạy thử
 ```bash
@@ -54,6 +55,8 @@ Mọi tin nhắn là JSON có trường `t` (loại).
 | `typing` | | Báo đang nhập |
 | `watch` | `id` | Bật/tắt theo dõi |
 | `askmc` | `q` | Hỏi MC AI (8 giây / lần) |
+| `wallet` | | Xem số dư, tiền đang giữ và lịch sử ví |
+| `deposit` | `amount` | Nạp ví mô phỏng |
 
 | Server → Client | Mô tả |
 |---|---|
