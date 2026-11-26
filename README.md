@@ -28,6 +28,11 @@ npm start          # http://localhost:3000   (đổi cổng: PORT=8080 npm start
 ```
 Cần Node.js >= 18.
 
+### Cấu trúc frontend
+- `public/index.html`: cấu trúc trang và các hộp thoại
+- `public/styles.css`: giao diện, bố cục và responsive
+- `public/app.js`: tương tác trình duyệt và kết nối WebSocket
+
 ### Bật MC AI
 Lấy khoá tại [Google AI Studio](https://aistudio.google.com/apikey), sao chép `.env.example` thành `.env`, rồi điền khoá vào:
 ```env
