@@ -10,6 +10,7 @@ const nowS = () => Date.now() + offset;
 let watch = new Set(), pending = [], uploading = 0;
 let ws, retry = 0, offset = 0, user = null, token = localStorage.getItem('token'), sel = null, mode = 'login';
 let wallet = { balance: 0, held: 0, available: 0, transactions: [] };
+let auctionHistory = [];
 const auctions = new Map(), mcLog = [];
 
 function toast(msg, err) { const t = h('div', { class: 'toast' + (err ? ' err' : '') }, msg); $('#toasts').append(t); setTimeout(() => t.remove(), 5000); }
@@ -38,6 +39,7 @@ const on = {
     if (sel) send('join', { id: sel }); else if (location.hash.length > 1 && auctions.has(location.hash.slice(1))) openView(location.hash.slice(1)); },
   online(m) { $('#online').textContent = m.n + ' online'; },
   wallet(m) { wallet = m; renderWallet(); userBox(); if (sel) renderView(true); },
+  history(m) { if (m.user === user) { auctionHistory = m.auctions; renderAuctionHistory(); } },
   auth(m) { user = m.user; token = m.token; wallet = m.wallet || wallet; watch = new Set(m.watch || []); localStorage.setItem('token', token); $('#dAuth').close(); userBox(); renderWallet(); render(); if (sel) renderView(true); toast('Xin chào ' + user + '! Bạn có thể đặt giá ngay.'); },
   auction(m) {
     auctions.set(m.a.id, m.a); render(m.a.id); if (sel === m.a.id) renderView(true);
@@ -77,9 +79,32 @@ function openWallet() {
   if (!user) { toast('Đăng nhập để nạp ví', true); return openAuth('login'); }
   send('wallet'); if (!$('#dWallet').open) $('#dWallet').showModal();
 }
+function renderAuctionHistory() {
+  const container = $('#auctionHistory');
+  if (!auctionHistory.length) {
+    container.replaceChildren(h('div', { class: 'empty' }, 'Bạn chưa tham gia phiên đấu giá nào.'));
+    return;
+  }
+  container.replaceChildren(...auctionHistory.map(a => {
+    const top = a.winner ? `Người thắng: ${a.winner}` : a.status === 'active' ? 'Phiên đang diễn ra' : 'Không có người thắng';
+    const bids = [...a.bids].reverse().map(b => h('p', {}, 'Bạn đã trả ', h('b', { class: 'num' }, money(b.amount)), ' · ', new Date(b.at).toLocaleString('vi-VN')));
+    return h('article', { class: 'history-item' },
+      h('h3', {}, a.title),
+      h('p', {}, `${a.status === 'active' ? 'Đang diễn ra' : a.status === 'cancelled' ? 'Đã huỷ' : 'Đã kết thúc'} · ${top}`),
+      h('p', {}, 'Giá hiện tại / giá chốt: ', h('b', { class: 'num' }, money(a.finalPrice))),
+      h('div', {}, ...bids));
+  }));
+}
+function openAuctionHistory() {
+  if (!user) { toast('Đăng nhập để xem lịch sử đấu giá', true); return openAuth('login'); }
+  auctionHistory = [];
+  renderAuctionHistory();
+  send('history');
+  if (!$('#dHistory').open) $('#dHistory').showModal();
+}
 function userBox() {
   const box = $('#userbox'); box.replaceChildren();
-  if (user) box.append(h('span', {}, 'Xin chào, ', h('b', {}, user)), h('button', { onclick: openWallet }, 'Ví ' + money(wallet.available || 0)), h('button', { onclick() { send('logout', { token }); localStorage.removeItem('token'); token = user = null; wallet = { balance: 0, held: 0, available: 0, transactions: [] }; watch = new Set(); userBox(); render(); if (sel) renderView(true); } }, 'Đăng xuất'));
+  if (user) box.append(h('span', {}, 'Xin chào, ', h('b', {}, user)), h('button', { onclick: openWallet }, 'Ví ' + money(wallet.available || 0)), h('button', { onclick: openAuctionHistory }, 'Lịch sử'), h('button', { onclick() { send('logout', { token }); localStorage.removeItem('token'); token = user = null; wallet = { balance: 0, held: 0, available: 0, transactions: [] }; auctionHistory = []; watch = new Set(); if ($('#dHistory').open) $('#dHistory').close(); userBox(); render(); if (sel) renderView(true); } }, 'Đăng xuất'));
   else box.append(h('button', { class: 'pri', onclick: () => openAuth('login') }, 'Đăng nhập / Đăng ký'));
   $('#intro').hidden = !!user || localStorage.getItem('hideIntro') === '1';
 }

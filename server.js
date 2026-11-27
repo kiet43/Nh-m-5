@@ -185,6 +185,23 @@ const H = {
     if (!ws.user) return err(ws, 'Hãy đăng nhập để xem ví');
     send(ws, 'wallet', walletView(ws.user));
   },
+  history(ws) {
+    if (!ws.user) return err(ws, 'Hãy đăng nhập để xem lịch sử đấu giá');
+    const auctions = Object.values(db.auctions)
+      .filter(a => a.bids.some(bid => bid.user === ws.user))
+      .map(a => ({
+        id: a.id,
+        title: a.title,
+        seller: a.seller,
+        status: a.status,
+        winner: a.winner,
+        endsAt: a.endsAt,
+        finalPrice: a.bids.length ? a.bids.at(-1).amount : a.startPrice,
+        bids: a.bids.filter(bid => bid.user === ws.user),
+      }))
+      .sort((a, b) => b.bids.at(-1).at - a.bids.at(-1).at);
+    send(ws, 'history', { user: ws.user, auctions });
+  },
   deposit(ws, m) {
     if (!ws.user) return err(ws, 'Hãy đăng nhập để nạp ví');
     const amount = int(m.amount);

@@ -20,6 +20,7 @@ Sàn đấu giá **thời gian thực** viết bằng Node.js và **WebSocket** 
 - Lưu dữ liệu vào `data.json`, khởi động lại không mất phiên
 - Giao diện sáng/tối theo hệ thống, dùng được bằng bàn phím, hỗ trợ mobile
 - **Ví nội bộ mô phỏng**: xem số dư khả dụng, nạp ví thử, tiền giữ khi đang bid, hoàn tiền giữ khi bị vượt giá và thanh toán tự động khi thắng phiên
+- Lịch sử đấu giá theo tài khoản: xem các phiên đã tham gia và những mức giá đã trả
 
 ## Chạy thử
 ```bash

@@ -796,6 +796,28 @@ h4 { margin: 16px 0 6px; font-size: 14px; }
   font-size: 13px;
 }
 
+.auction-history {
+  display: grid;
+  gap: 12px;
+  max-height: min(60vh, 520px);
+  overflow: auto;
+  margin: 14px 0;
+}
+
+.history-item {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255,255,255,0.2);
+}
+
+.history-item h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.history-item p { margin: 4px 0; color: var(--mute); font-size: 13px; }
+
 .hist div:last-child { border-bottom: 0; }
 
 dialog.room {
