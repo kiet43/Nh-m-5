@@ -1,43 +1,23 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:wght@700;800&display=swap');
 
 :root {
-  --bg: #f3f6fb;
-  --card: rgba(255,255,255,0.9);
-  --ink: #142130;
-  --mute: #5b6977;
-  --line: #dde6ef;
-  --acc: #0f766e;
-  --acc-2: #14b8a6;
+  color-scheme: light;
+  --bg: #f1f6ff;
+  --card: #ffffff;
+  --ink: #17243b;
+  --mute: #63718a;
+  --line: #dce6f3;
+  --acc: #2563eb;
+  --acc-2: #0e7490;
   --accfg: #ffffff;
-  --ok: #0c7a46;
-  --okbg: #eafaf2;
-  --warn: #b45309;
-  --warnbg: #fff0d6;
-  --bad: #c93b32;
-  --badbg: #ffe6e3;
-  --shadow: 0 14px 28px rgba(17, 24, 39, 0.08);
-  --shadow-soft: 0 8px 18px rgba(15, 23, 42, 0.06);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0c1218;
-    --card: rgba(18, 26, 33, 0.88);
-    --ink: #edf3fb;
-    --mute: #9aa9b6;
-    --line: #273644;
-    --acc: #2dd4bf;
-    --acc-2: #5eead4;
-    --accfg: #062b28;
-    --ok: #6ee7a9;
-    --okbg: rgba(20, 83, 45, 0.35);
-    --warn: #fbbf24;
-    --warnbg: rgba(120, 74, 7, 0.38);
-    --bad: #fca5a5;
-    --badbg: rgba(127, 29, 29, 0.38);
-    --shadow: 0 18px 34px rgba(2, 6, 23, 0.42);
-    --shadow-soft: 0 10px 26px rgba(2, 6, 23, 0.3);
-  }
+  --ok: #087a50;
+  --okbg: #e5f8ef;
+  --warn: #a65308;
+  --warnbg: #fff2d6;
+  --bad: #c63838;
+  --badbg: #ffebeb;
+  --shadow: 0 16px 34px rgba(34, 64, 112, 0.11);
+  --shadow-soft: 0 8px 20px rgba(34, 64, 112, 0.07);
 }
 
 * { box-sizing: border-box; }
@@ -46,8 +26,8 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(circle at top, rgba(20, 184, 166, 0.12), transparent 35%),
-    linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0) 20%),
+    radial-gradient(ellipse at 12% 0, rgba(96, 165, 250, 0.2), transparent 34%),
+    radial-gradient(ellipse at 92% 8%, rgba(34, 211, 238, 0.12), transparent 28%),
     var(--bg);
   color: var(--ink);
   font-family: 'Inter', 'Segoe UI', 'Noto Sans', sans-serif;
@@ -71,22 +51,16 @@ input, select, textarea {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(255,255,255,0.58);
+  background: #ffffff;
   padding: 10px 12px;
   color: var(--ink);
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
-@media (prefers-color-scheme: dark) {
-  input, select, textarea {
-    background: rgba(15, 23, 32, 0.7);
-  }
-}
-
 input:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--acc);
-  box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.15);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
 }
 
 button {
@@ -109,7 +83,7 @@ button.pri {
   background: linear-gradient(135deg, var(--acc), var(--acc-2));
   border-color: transparent;
   color: var(--accfg);
-  box-shadow: 0 10px 18px rgba(15, 118, 110, 0.22);
+  box-shadow: 0 10px 20px rgba(37, 99, 235, 0.22);
 }
 
 button:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; transform: none; }
@@ -125,18 +99,11 @@ header {
   align-items: center;
   justify-content: space-between;
   padding: 14px 20px;
-  background: rgba(255,255,255,0.75);
-  border-bottom: 1px solid rgba(221,230,239,0.9);
+  background: rgba(255,255,255,0.92);
+  border-bottom: 1px solid rgba(220,230,243,0.95);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 6px 16px rgba(15,23,42,0.04);
-}
-
-@media (prefers-color-scheme: dark) {
-  header {
-    background: rgba(12, 18, 24, 0.72);
-    border-bottom-color: rgba(39,54,68,0.9);
-  }
 }
 
 header h1 {
@@ -173,18 +140,12 @@ header h1 {
 }
 
 .intro {
-  background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(236,246,247,0.75));
+  background: linear-gradient(135deg, #ffffff, #edf5ff);
   border: 1px solid var(--line);
   border-radius: 20px;
   padding: 18px 20px 16px;
   margin-bottom: 20px;
   box-shadow: var(--shadow-soft);
-}
-
-@media (prefers-color-scheme: dark) {
-  .intro {
-    background: linear-gradient(135deg, rgba(18,26,33,0.9), rgba(12,18,24,0.7));
-  }
 }
 
 .intro h2 {
@@ -213,7 +174,7 @@ header h1 {
   border: 1px solid var(--line);
   border-radius: 12px;
   font-size: 14px;
-  background: rgba(255,255,255,0.3);
+  background: rgba(255,255,255,0.72);
 }
 
 .steps li::before {
@@ -272,7 +233,7 @@ header h1 {
   display: flex;
   flex-direction: column;
   gap: 0;
-  background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(246,249,252,0.9));
+  background: #ffffff;
   border: 1px solid var(--line);
   border-radius: 18px;
   overflow: hidden;
@@ -281,15 +242,9 @@ header h1 {
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-@media (prefers-color-scheme: dark) {
-  .card {
-    background: linear-gradient(180deg, rgba(17, 24, 33, 0.95), rgba(18, 26, 33, 0.9));
-  }
-}
-
 .card:hover {
   transform: translateY(-2px);
-  border-color: rgba(20,184,166,0.65);
+  border-color: rgba(37,99,235,0.55);
   box-shadow: var(--shadow);
 }
 
@@ -300,7 +255,7 @@ header h1 {
   height: 154px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, rgba(148,163,184,0.18), rgba(148,163,184,0.08));
+  background: linear-gradient(135deg, #edf3fb, #f7faff);
   color: var(--mute);
   font-weight: 600;
   overflow: hidden;
@@ -438,7 +393,7 @@ header h1 {
 aside {
   position: sticky;
   top: 18px;
-  background: linear-gradient(180deg, rgba(255,255,255,0.88), rgba(246,248,251,0.84));
+  background: linear-gradient(180deg, #ffffff, #f7faff);
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 16px 16px 14px;
@@ -451,19 +406,6 @@ aside {
   background:
     radial-gradient(ellipse at 100% 0, rgba(251, 191, 36, 0.18), transparent 42%),
     linear-gradient(160deg, rgba(255,255,255,0.96), rgba(255,250,238,0.94));
-}
-
-@media (prefers-color-scheme: dark) {
-  aside {
-    background: linear-gradient(180deg, rgba(19, 27, 34, 0.9), rgba(16, 22, 29, 0.8));
-  }
-
-  .mc-panel {
-    border-color: rgba(251, 191, 36, 0.24);
-    background:
-      radial-gradient(ellipse at 100% 0, rgba(217, 119, 6, 0.16), transparent 44%),
-      linear-gradient(160deg, rgba(32, 29, 23, 0.96), rgba(18, 26, 33, 0.94));
-  }
 }
 
 .mc-heading {
@@ -485,15 +427,6 @@ aside {
   color: #70430b;
   font-size: 21px;
   box-shadow: inset 0 1px rgba(255,255,255,0.75), 0 7px 16px rgba(180, 83, 9, 0.12);
-}
-
-@media (prefers-color-scheme: dark) {
-  .mc-mark {
-    border-color: rgba(251, 191, 36, 0.25);
-    background: linear-gradient(145deg, #6b4d18, #3c301b);
-    color: #fde68a;
-    box-shadow: inset 0 1px rgba(255,255,255,0.08), 0 7px 16px rgba(0,0,0,0.2);
-  }
 }
 
 .mc-heading h2 {
@@ -554,15 +487,6 @@ aside .sub {
   overflow-wrap: anywhere;
 }
 
-@media (prefers-color-scheme: dark) {
-  .say {
-    border-color: rgba(251, 191, 36, 0.16);
-    border-left-color: #fbbf24;
-    background: rgba(12, 18, 24, 0.62);
-    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
-  }
-}
-
 .say::before {
   content: 'LỜI MC';
   display: block;
@@ -609,11 +533,6 @@ aside .sub {
   background: rgba(251, 191, 36, 0.12);
 }
 
-@media (prefers-color-scheme: dark) {
-  .chips button { background: rgba(12, 18, 24, 0.52); }
-  .chips button:hover { background: rgba(251, 191, 36, 0.1); }
-}
-
 aside form {
   display: flex;
   gap: 7px;
@@ -637,11 +556,6 @@ aside form input {
 
 .mc-ask button:hover {
   background: #92400e;
-}
-
-@media (prefers-color-scheme: dark) {
-  aside form input { background: rgba(12, 18, 24, 0.72); }
-  .mc-ask button { background: #d97706; color: #1c1305; }
 }
 
 aside label {
@@ -713,17 +627,11 @@ aside label input {
 dialog {
   border: 1px solid var(--line);
   border-radius: 20px;
-  background: linear-gradient(180deg, var(--card), rgba(255,255,255,0.92));
+  background: linear-gradient(180deg, #ffffff, #f8fbff);
   color: var(--ink);
   padding: 20px;
   width: min(580px, 94vw);
   box-shadow: var(--shadow);
-}
-
-@media (prefers-color-scheme: dark) {
-  dialog {
-    background: linear-gradient(180deg, rgba(18, 26, 33, 0.96), rgba(14, 20, 26, 0.96));
-  }
 }
 
 dialog::backdrop { background: rgba(15, 23, 42, 0.46); backdrop-filter: blur(3px); }
@@ -761,7 +669,7 @@ label.f {
   border-radius: 14px;
   padding: 14px 16px;
   margin: 12px 0;
-  background: rgba(255,255,255,0.45);
+  background: #f7faff;
 }
 
 .pbox .price { font-size: 30px; }
@@ -784,7 +692,7 @@ h4 { margin: 16px 0 6px; font-size: 14px; }
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(255,255,255,0.25);
+  background: #f8fbff;
 }
 
 .hist div {
@@ -808,7 +716,7 @@ h4 { margin: 16px 0 6px; font-size: 14px; }
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(255,255,255,0.2);
+  background: #f8fbff;
 }
 
 .history-item h3 {
@@ -835,7 +743,7 @@ dialog.room[open] { display: flex; flex-direction: column; }
   align-items: center;
   padding: 14px 18px;
   border-bottom: 1px solid var(--line);
-  background: rgba(255,255,255,0.35);
+  background: #f8fbff;
 }
 
 .rhead h2 {
@@ -859,7 +767,7 @@ dialog.room[open] { display: flex; flex-direction: column; }
   flex-direction: column;
   min-height: 0;
   border-left: 1px solid var(--line);
-  background: rgba(255,255,255,0.2);
+  background: #f8fbff;
 }
 
 .members {
@@ -869,7 +777,7 @@ dialog.room[open] { display: flex; flex-direction: column; }
   align-items: center;
   padding: 10px 12px;
   border-bottom: 1px solid var(--line);
-  background: rgba(255,255,255,0.35);
+  background: #f8fbff;
   max-height: 84px;
   overflow: auto;
 }
@@ -882,13 +790,13 @@ dialog.room[open] { display: flex; flex-direction: column; }
   padding: 3px 9px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(148,163,184,0.08);
+  background: #f4f8ff;
 }
 
 .chip.seller {
-  border-color: rgba(20,184,166,0.6);
-  background: rgba(20,184,166,0.08);
-  color: var(--acc);
+  border-color: rgba(37,99,235,0.35);
+  background: #edf4ff;
+  color: #1d4ed8;
 }
 
 .feed {
@@ -898,7 +806,7 @@ dialog.room[open] { display: flex; flex-direction: column; }
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: rgba(255,255,255,0.08);
+  background: #f7faff;
 }
 
 .m {
@@ -944,7 +852,7 @@ dialog.room[open] { display: flex; flex-direction: column; }
   border-left: 4px solid var(--acc);
   font-style: italic;
   font-family: 'Merriweather', Georgia, serif;
-  background: rgba(20, 184, 166, 0.04);
+  background: #f0f7ff;
 }
 
 .typing {
