@@ -37,7 +37,7 @@ const on = {
   hello(m) { if (m.cats && !$('#catSel').options.length) m.cats.forEach(c => { $('#catSel').append(new Option(c, c)); $('#cat').append(new Option(c, c)); });
     offset = m.now - Date.now(); auctions.clear(); m.auctions.forEach(a => auctions.set(a.id, a)); render();
     if (sel) send('join', { id: sel }); else if (location.hash.length > 1 && auctions.has(location.hash.slice(1))) openView(location.hash.slice(1)); },
-  online(m) { $('#online').textContent = m.n + ' online'; },
+  online(m) { $('#online').textContent = m.n + ' người online'; },
   wallet(m) { wallet = m; renderWallet(); userBox(); if (sel) renderView(true); },
   history(m) { if (m.user === user) { auctionHistory = m.auctions; renderAuctionHistory(); } },
   auth(m) { user = m.user; token = m.token; wallet = m.wallet || wallet; watch = new Set(m.watch || []); localStorage.setItem('token', token); $('#dAuth').close(); userBox(); renderWallet(); render(); if (sel) renderView(true); toast('Xin chào ' + user + '! Bạn có thể đặt giá ngay.'); },
@@ -52,8 +52,8 @@ const on = {
   unsold(m) { toast(`“${m.title}” kết thúc mà không ai đặt giá`); },
   error(m) { toast(m.msg, true); },
   mc(m) {
-    const old = $('#mcSay').textContent, first = old.startsWith('Chưa có gì');
-    $('#mcSay').textContent = m.text; $('#mcSrc').textContent = m.ai ? 'Gemini' : 'câu mẫu';
+    const old = $('#mcSay').textContent, first = old.startsWith('Xin chào!');
+    $('#mcSay').textContent = m.text;
     if (!first) { mcLog.unshift(old); mcLog.length = Math.min(mcLog.length, 2); $('#mcOld').textContent = 'Trước đó: ' + mcLog.join(' · '); }
     if ($('#mcVoice').checked && 'speechSynthesis' in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(m.text); u.lang = 'vi-VN'; speechSynthesis.speak(u); }
   },
@@ -104,9 +104,8 @@ function openAuctionHistory() {
 }
 function userBox() {
   const box = $('#userbox'); box.replaceChildren();
-  if (user) box.append(h('span', {}, 'Xin chào, ', h('b', {}, user)), h('button', { onclick: openWallet }, 'Ví ' + money(wallet.available || 0)), h('button', { onclick: openAuctionHistory }, 'Lịch sử'), h('button', { onclick() { send('logout', { token }); localStorage.removeItem('token'); token = user = null; wallet = { balance: 0, held: 0, available: 0, transactions: [] }; auctionHistory = []; watch = new Set(); if ($('#dHistory').open) $('#dHistory').close(); userBox(); render(); if (sel) renderView(true); } }, 'Đăng xuất'));
+  if (user) box.append(h('span', { class: 'account-greeting' }, 'Xin chào, ', h('b', {}, user)), h('button', { class: 'account-button', onclick: openWallet }, 'Ví tài khoản'), h('button', { class: 'account-button', onclick: openAuctionHistory }, 'Lịch sử'), h('button', { class: 'account-button', onclick() { send('logout', { token }); localStorage.removeItem('token'); token = user = null; wallet = { balance: 0, held: 0, available: 0, transactions: [] }; auctionHistory = []; watch = new Set(); if ($('#dHistory').open) $('#dHistory').close(); userBox(); render(); if (sel) renderView(true); } }, 'Đăng xuất'));
   else box.append(h('button', { class: 'pri', onclick: () => openAuth('login') }, 'Đăng nhập / Đăng ký'));
-  $('#intro').hidden = !!user || localStorage.getItem('hideIntro') === '1';
 }
 function openAuth(m) {
   mode = m; const reg = m === 'register';
@@ -137,29 +136,29 @@ function render(flashId) {
     .filter(a => f === 'all' || (f === 'active' && !isOver(a)) || (f === 'ended' && isOver(a)) || (f === 'mine' && mine(a)) || (f === 'watch' && watch.has(a.id)))
     .filter(a => !$('#cat').value || a.category === $('#cat').value);
   list.sort({ soon: (a, b) => a.endsAt - b.endsAt, new: (a, b) => b.createdAt - a.createdAt, high: (a, b) => cur(b) - cur(a), hot: (a, b) => b.bidCount - a.bidCount }[$('#sort').value]);
-  const live = [...auctions.values()].filter(a => !isOver(a)).length;
-  $('#count').textContent = `${live} phiên đang diễn ra · hiển thị ${list.length} phiên`;
+  const live = [...auctions.values()].filter(a => !a.sample && !isOver(a)).length;
+  $('#count').textContent = `${live} phiên đang diễn ra · hiển thị ${list.length} mặt hàng`;
   const grid = $('#grid'); grid.replaceChildren();
-  if (!list.length) grid.append(h('div', { class: 'empty' }, f === 'mine' && !user ? 'Đăng nhập để xem các phiên bạn tham gia.' : 'Chưa có phiên nào ở mục này. Bấm “+ Đăng sản phẩm đấu giá” để tạo phiên đầu tiên.'));
+  if (!list.length) grid.append(h('div', { class: 'empty' }, f === 'mine' && !user ? 'Đăng nhập để xem các phiên bạn tham gia.' : 'Chưa có phiên nào phù hợp. Hãy thử thay đổi bộ lọc hoặc quay lại sau.'));
   for (const a of list) {
     const top = a.bids.at(-1), over = isOver(a), hot = !over && a.endsAt - nowS() < 60000, m = mine(a);
     grid.append(h('article', { class: 'card' + (over ? ' over' : '') + (a.id === flashId ? ' flash' : ''), tabindex: 0, onclick: () => openView(a.id), onkeydown: e => e.key === 'Enter' && openView(a.id) },
-      h('div', { class: 'thumb' }, a.images[0] ? h('img', { src: a.images[0], alt: '', loading: 'lazy', onerror() { this.remove(); } }) : 'Chưa có ảnh',
-        h('span', { class: 'badge' + (over ? ' end' : hot ? ' hot' : '') }, over ? (a.status === 'cancelled' ? 'Đã huỷ' : 'Đã kết thúc') : hot ? 'Sắp kết thúc' : 'Đang diễn ra'), star(a)),
+      h('div', { class: 'thumb' }, a.images[0] ? h('img', { src: a.images[0], alt: a.title, loading: 'lazy', onerror() { this.remove(); } }) : h('span', { class: 'thumb-placeholder' }, h('span', { class: 'thumb-placeholder-mark', 'aria-hidden': 'true' }, 'BV'), 'Chưa có ảnh sản phẩm'),
+        h('span', { class: 'badge' + (a.sample ? ' showcase' : over ? ' end' : hot ? ' hot' : '') }, a.sample ? 'Trưng bày' : over ? (a.status === 'cancelled' ? 'Đã huỷ' : 'Đã kết thúc') : hot ? 'Sắp kết thúc' : 'Đang diễn ra'), star(a)),
       h('div', { class: 'body' },
         h('h3', { title: a.title }, a.title),
-        h('div', {}, h('div', { class: 'lbl' }, top ? (over ? 'Giá chốt' : 'Giá hiện tại') : 'Giá khởi điểm'), h('div', { class: 'price num' }, money(cur(a)))),
+        h('div', {}, h('div', { class: 'lbl' }, a.sample ? 'Giá tham khảo' : top ? (over ? 'Giá chốt' : 'Giá hiện tại') : 'Giá khởi điểm'), h('div', { class: 'price num' }, money(cur(a)))),
         a.buyNow && !over && cur(a) < a.buyNow ? h('div', { class: 'lbl' }, 'Mua ngay: ' + money(a.buyNow)) : null,
-        h('div', { class: 'meta' }, h('span', {}, top ? 'Dẫn đầu: ' + top.user : 'Chưa có ai trả giá'), h('span', { class: 'num' }, a.bidCount + ' lượt')),
-        h('div', { class: 'meta' }, h('span', {}, a.category + ' · ' + a.seller), h('span', { class: 'left num' + (hot ? ' hot' : ''), 'data-end': a.id }, left(a))),
+        a.sample ? null : h('div', { class: 'meta' }, h('span', {}, top ? 'Dẫn đầu: ' + top.user : 'Chưa có ai trả giá'), h('span', { class: 'num' }, a.bidCount + ' lượt')),
+        h('div', { class: 'meta' }, h('span', {}, a.category + ' · ' + a.seller), a.sample ? null : h('span', { class: 'left num' + (hot ? ' hot' : ''), 'data-end': a.id }, left(a))),
         m ? h('div', { class: 'me ' + m[0] }, m[1]) : null),
-      h('button', { class: 'cta' + (over ? '' : ' pri') }, over ? 'Xem lại phòng' : 'Vào phòng đấu giá')));
+      h('button', { class: 'cta' + (over ? '' : ' pri') }, a.sample ? 'Xem sản phẩm' : over ? 'Xem lại phòng' : 'Vào phòng đấu giá')));
   }
 }
 const star = a => h('button', { class: 'star' + (watch.has(a.id) ? ' on' : ''), title: 'Theo dõi phiên này', 'aria-label': 'Theo dõi', onclick(e) { e.stopPropagation(); user ? send('watch', { id: a.id }) : (toast('Đăng nhập để theo dõi', true), openAuth('login')); } }, '★');
 function gallery(a) {
   if (!a.images.length) return null;
-  const main = h('img', { src: a.images[0], alt: '', style: 'width:100%;max-height:280px;object-fit:contain;background:var(--bg);border-radius:8px' });
+  const main = h('img', { src: a.images[0], alt: a.title, style: 'width:100%;max-height:280px;object-fit:contain;background:var(--bg);border-radius:8px' });
   return h('div', {}, main, a.images.length > 1 ? h('div', { class: 'thumbs', style: 'margin-top:6px' }, a.images.map(u => h('img', { src: u, alt: '', onclick: () => main.src = u }))) : null);
 }
 async function uploadImg(file) {
@@ -202,28 +201,33 @@ function renderView(keep) {
   const top = a.bids.at(-1), min = top ? top.amount + a.increment : a.startPrice, over = isOver(a), m = mine(a);
   const input = h('input', { id: 'bidAmt', type: 'number', min, step: a.increment, value: old || min, 'aria-label': 'Số tiền bạn trả' });
   const go = h('button', { class: 'pri', onclick: () => send('bid', { id: a.id, amount: Number(input.value) }) }, 'Đặt giá');
-  const reason = over ? null : !user ? 'login' : a.seller === user ? 'Đây là phiên của bạn nên bạn không thể đặt giá.' : top && top.user === user ? 'Bạn đang dẫn đầu. Chờ người khác trả cao hơn thì bạn mới đặt tiếp được.' : (wallet.available || 0) < min ? 'Số dư khả dụng không đủ cho mức giá này.' : null;
-  const can = !over && user && !reason;
+  const reason = a.sample ? 'Mặt hàng trưng bày chưa nhận trả giá.' : over ? null : !user ? 'login' : a.seller === user ? 'Đây là phiên của bạn nên bạn không thể đặt giá.' : top && top.user === user ? 'Bạn đang dẫn đầu. Chờ người khác trả cao hơn thì bạn mới đặt tiếp được.' : (wallet.available || 0) < min ? 'Số dư khả dụng không đủ cho mức giá này.' : null;
+  const can = !a.sample && !over && user && !reason;
   input.disabled = go.disabled = !can;
+  $('#dView').classList.toggle('showcase-room', !!a.sample);
+  $('#rCopy').textContent = a.sample ? 'Sao chép liên kết sản phẩm' : 'Sao chép link phòng';
+  $('#rClose').textContent = a.sample ? 'Đóng' : 'Rời phòng';
   $('#rTitle').textContent = a.title;
-  $('#rSub').replaceChildren(`${a.category} · Người bán: ${a.seller} · `, h('span', { class: 'left num', 'data-end': a.id }, left(a)));
-  $('#chatIn').placeholder = user ? 'Nhắn trong phòng… (gõ @mc để hỏi MC)' : 'Đăng nhập để chat';
+  $('#rSub').replaceChildren(`${a.category} · Người bán: ${a.seller} · `, a.sample ? 'Trưng bày' : h('span', { class: 'left num', 'data-end': a.id }, left(a)));
+  $('#chatIn').placeholder = a.sample ? 'Trao đổi chưa mở cho mặt hàng trưng bày' : user ? 'Nhắn trong phòng… (gõ @mc để hỏi MC)' : 'Đăng nhập để chat';
+  $('#chatIn').disabled = !!a.sample;
+  $('#fChat').querySelector('button').disabled = !!a.sample;
   const leftChildren = [
     gallery(a),
     a.desc ? h('p', {}, a.desc) : null,
     h('div', { class: 'pbox' },
-      h('div', { class: 'lbl' }, over ? 'Giá chốt' : top ? 'Giá hiện tại, dẫn đầu: ' + top.user : 'Giá khởi điểm, chưa có ai trả'),
+      h('div', { class: 'lbl' }, a.sample ? 'Giá tham khảo' : over ? 'Giá chốt' : top ? 'Giá hiện tại, dẫn đầu: ' + top.user : 'Giá khởi điểm, chưa có ai trả'),
       h('div', { class: 'price num flash' }, money(cur(a))),
       m ? h('div', { class: 'me ' + m[0], style: 'display:inline-block;margin-top:6px' }, m[1]) : null),
-    over ? h('div', { class: 'notice' }, a.winner ? `Phiên đã kết thúc. Người thắng: ${a.winner}.` : 'Phiên đã kết thúc, không có người thắng.') : [
+    a.sample ? h('div', { class: 'notice showcase-notice' }, 'Sản phẩm thuộc danh mục trưng bày. Phiên đấu giá và giao dịch chưa được mở.') : over ? h('div', { class: 'notice' }, a.winner ? `Phiên đã kết thúc. Người thắng: ${a.winner}.` : 'Phiên đã kết thúc, không có người thắng.') : [
       reason === 'login' ? h('div', { class: 'notice' }, 'Bạn cần đăng nhập để đặt giá và chat. ', h('button', { class: 'link', onclick: () => openAuth('login') }, 'Đăng nhập ngay')) : reason ? h('div', { class: 'notice' }, reason) : null,
       h('label', { class: 'f' }, `Giá bạn muốn trả (tối thiểu ${money(min)}, mỗi lần tăng ít nhất ${money(a.increment)})`),
       h('div', { class: 'row' }, input, go),
       h('div', { class: 'row', style: 'margin-top:8px' }, [1, 3, 5].map(k => h('button', { disabled: !can, onclick() { input.value = min + a.increment * (k - 1); } }, k === 1 ? 'Giá tối thiểu' : '+' + (k - 1) + ' bước'))),
       a.buyNow && cur(a) < a.buyNow && user && a.seller !== user ? h('button', { class: 'pri', style: 'width:100%;margin-top:10px', onclick() { if (confirm('Mua ngay với giá ' + money(a.buyNow) + '? Phiên sẽ kết thúc ngay.')) send('buynow', { id: a.id }); } }, 'Mua ngay ' + money(a.buyNow)) : null,
       h('p', { class: 'rules' }, 'Quy tắc: hết giờ, người trả cao nhất thắng. Bid trong 30 giây cuối sẽ cộng thêm 30 giây.')],
-    h('h4', {}, `Lịch sử trả giá (${a.bidCount})`),
-    h('div', { class: 'hist' }, a.bids.length ? [...a.bids].reverse().map(b => h('div', {}, h('span', {}, b.user), h('span', { class: 'num' }, money(b.amount) + ' · ' + new Date(b.at).toLocaleTimeString('vi-VN')))) : h('div', {}, 'Chưa có lượt trả giá nào')),
+    a.sample ? null : h('h4', {}, `Lịch sử trả giá (${a.bidCount})`),
+    a.sample ? null : h('div', { class: 'hist' }, a.bids.length ? [...a.bids].reverse().map(b => h('div', {}, h('span', {}, b.user), h('span', { class: 'num' }, money(b.amount) + ' · ' + new Date(b.at).toLocaleTimeString('vi-VN')))) : h('div', {}, 'Chưa có lượt trả giá nào')),
     a.seller === user && !over && !a.bids.length ? h('button', { style: 'margin-top:12px', onclick: () => send('cancel', { id: a.id }) }, 'Huỷ phiên này') : null
   ].flat(Infinity).filter(x => x != null);
   $('#rLeft').replaceChildren(...leftChildren);
@@ -231,8 +235,6 @@ function renderView(keep) {
 
 $('#dView').addEventListener('close', () => { if (ws && ws.readyState === 1) ws.send('{"t":"leave"}'); sel = null; history.replaceState(null, '', location.pathname); });
 $('#btnCreate').onclick = () => user ? $('#dCreate').showModal() : (toast('Hãy đăng nhập để đăng sản phẩm', true), openAuth('login'));
-$('#introLogin').onclick = () => openAuth('register');
-$('#introClose').onclick = () => { localStorage.setItem('hideIntro', '1'); $('#intro').hidden = true; };
 $('#authClose').onclick = () => $('#dAuth').close();
 $('#authSwitch').onclick = () => openAuth(mode === 'login' ? 'register' : 'login');
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
@@ -255,7 +257,7 @@ setInterval(() => document.querySelectorAll('[data-end]').forEach(el => {
   el.textContent = left(a); el.classList.toggle('hot', !isOver(a) && a.endsAt - nowS() < 60000);
 }), 1000);
 $('#rClose').onclick = () => $('#dView').close();
-$('#rCopy').onclick = () => { const u = location.origin + '/#' + sel; navigator.clipboard.writeText(u).then(() => toast('Đã sao chép link phòng'), () => toast(u)); };
+$('#rCopy').onclick = () => { const u = location.origin + '/#' + sel; navigator.clipboard.writeText(u).then(() => toast(auctions.get(sel)?.sample ? 'Đã sao chép liên kết sản phẩm' : 'Đã sao chép link phòng'), () => toast(u)); };
 $('#fChat').onsubmit = e => { e.preventDefault(); const i = $('#chatIn'); if (!user) { toast('Đăng nhập để chat', true); return openAuth('login'); } if (i.value.trim()) { send('chat', { text: i.value }); i.value = ''; } };
 let lastTyp = 0;
 $('#chatIn').addEventListener('input', () => { if (user && ws.readyState === 1 && Date.now() - lastTyp > 2000) { lastTyp = Date.now(); ws.send('{"t":"typing"}'); } });

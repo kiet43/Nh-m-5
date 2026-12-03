@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1">
+      <stop stop-color="#e6ddd0"/>
+      <stop offset="1" stop-color="#c5b8a4"/>
+    </linearGradient>
+    <linearGradient id="body" x2="0" y2="1">
+      <stop stop-color="#444946"/>
+      <stop offset="1" stop-color="#1f2524"/>
+    </linearGradient>
+    <linearGradient id="lens" x2="1" y2="1">
+      <stop stop-color="#4c7775"/>
+      <stop offset=".5" stop-color="#182e33"/>
+      <stop offset="1" stop-color="#718987"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feGaussianBlur stdDeviation="13"/>
+    </filter>
+  </defs>
+  <rect width="800" height="520" fill="url(#bg)"/>
+  <circle cx="650" cy="90" r="180" fill="#f3ede3" opacity=".32"/>
+  <path d="M0 400c180-36 415-7 800-54v174H0z" fill="#b5a68f" opacity=".35"/>
+  <ellipse cx="405" cy="398" rx="230" ry="38" fill="#40372e" opacity=".25" filter="url(#shadow)"/>
+  <g transform="translate(178 137)">
+    <path d="M26 70h92l34-47h192l36 47h47a34 34 0 0 1 34 34v139a34 34 0 0 1-34 34H26a34 34 0 0 1-34-34V104a34 34 0 0 1 34-34z" fill="url(#body)" stroke="#626763" stroke-width="8"/>
+    <path d="M-8 119h469M31 70h86M157 39h179" stroke="#92938a" stroke-width="5" opacity=".6"/>
+    <rect x="43" y="91" width="82" height="16" rx="6" fill="#b7a982"/>
+    <circle cx="246" cy="173" r="104" fill="#171c1c" stroke="#777b72" stroke-width="13"/>
+    <circle cx="246" cy="173" r="83" fill="#353c3b" stroke="#171b1b" stroke-width="8"/>
+    <circle cx="246" cy="173" r="65" fill="url(#lens)" stroke="#969a8e" stroke-width="5"/>
+    <circle cx="246" cy="173" r="37" fill="#12252d" stroke="#a9b0a5" stroke-width="4"/>
+    <circle cx="246" cy="173" r="20" fill="#264950"/>
+    <path d="M230 158a23 23 0 0 1 25-6" fill="none" stroke="#d7e3d5" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+    <circle cx="393" cy="111" r="12" fill="#c6a85f"/>
+    <rect x="67" y="205" width="56" height="23" rx="5" fill="#252b29" stroke="#73786f" stroke-width="3"/>
+    <text x="95" y="222" fill="#d2c49f" font-family="Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle" letter-spacing="2">35 MM</text>
+  </g>
+</svg>

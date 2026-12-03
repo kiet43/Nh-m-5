@@ -3,60 +3,71 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live Auction – Đấu giá thời gian thực</title>
+<title>Búa Vàng — Chợ đấu giá trực tuyến</title>
 <link rel="stylesheet" href="/styles.css">
 
 </head>
 <body>
-<header>
-  <h1>Live Auction</h1>
-  <div class="status"><span class="dot" id="dot"></span><span id="conn">Đang kết nối…</span><span>·</span><span id="online" class="num">0 online</span></div>
-  <div class="row" style="flex:0 0 auto" id="userbox"></div>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="/" aria-label="Búa Vàng — Trang chủ">
+      <span class="brand-mark" aria-hidden="true">BV</span>
+      <span class="brand-copy"><strong>Búa Vàng</strong><small>CHỢ ĐẤU GIÁ TRỰC TUYẾN</small></span>
+    </a>
+    <div class="status"><span class="dot" id="dot"></span><span id="conn">Đang kết nối…</span><span class="status-sep"></span><span id="online" class="num">0 người online</span></div>
+    <div class="row header-actions" id="userbox"></div>
+  </div>
 </header>
 
-<div class="wrap">
+<main class="wrap">
   <section class="intro" id="intro">
-    <h2>Đấu giá trực tiếp, giá cập nhật từng giây</h2>
-    <p>Mọi người cùng thấy một mức giá, cùng một đồng hồ đếm ngược. Không cần tải lại trang.</p>
-    <ol class="steps">
-      <li><b>Đăng nhập</b> bằng tên và mật khẩu, không cần email.</li>
-      <li><b>Vào phòng</b> của một phiên đang diễn ra: xem giá, chat với mọi người và nhập giá bạn muốn trả.</li>
-      <li><b>Hết giờ</b>, người trả giá cao nhất thắng. Bid trong 30 giây cuối được cộng thêm 30 giây.</li>
-    </ol>
-    <div class="row" style="margin-top:12px"><button class="pri" id="introLogin">Bắt đầu: đăng nhập / đăng ký</button><button id="introClose">Ẩn hướng dẫn</button></div>
+    <div class="hero-copy">
+      <span class="hero-kicker"><span class="hero-kicker-dot"></span> TUYỂN CHỌN NHỮNG MÓN ĐỒ ĐÁNG SƯU TẦM</span>
+      <h2>Tìm thấy món đồ.<br><span>Chạm đến giá trị.</span></h2>
+      <p>Khám phá những món đồ được tuyển chọn và lưu lại sản phẩm bạn quan tâm.</p>
+      <a class="hero-link" href="#marketplace">Khám phá bộ sưu tập <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <span class="hero-orbit hero-orbit-one"></span><span class="hero-orbit hero-orbit-two"></span>
+      <span class="hero-stamp">ĐẤU GIÁ<br>TRỰC TIẾP</span>
+      <span class="hero-gavel">⚒</span>
+    </div>
   </section>
 
   <div class="layout">
-    <section>
+    <section class="marketplace" id="marketplace">
+      <div class="section-heading">
+        <div><span class="section-kicker">BÚA VÀNG · BỘ SƯU TẬP</span><h2>Phiên đấu giá</h2><p>Khám phá những món đồ tuyển chọn và thông tin phiên đấu.</p></div>
+      </div>
+      <p class="showcase-note"><span class="showcase-dot"></span> Danh mục trưng bày <span aria-hidden="true">·</span> Giao dịch chưa mở</p>
       <div class="bar">
         <input id="q" type="search" placeholder="Tìm sản phẩm hoặc người bán" aria-label="Tìm kiếm">
         <select id="cat" aria-label="Danh mục"><option value="">Mọi danh mục</option></select>
         <select id="filter" aria-label="Hiển thị"><option value="active">Đang diễn ra</option><option value="ended">Đã kết thúc</option><option value="mine">Tôi tham gia</option><option value="watch">Đang theo dõi ★</option><option value="all">Tất cả</option></select>
         <select id="sort" aria-label="Sắp xếp"><option value="soon">Sắp kết thúc trước</option><option value="new">Mới đăng trước</option><option value="high">Giá cao trước</option><option value="hot">Nhiều lượt trả giá</option></select>
-        <button class="pri" id="btnCreate">+ Đăng sản phẩm đấu giá</button>
+        <button class="pri" id="btnCreate"><span aria-hidden="true">＋</span> Đăng phiên</button>
       </div>
       <p class="count" id="count"></p>
       <div class="grid" id="grid"></div>
     </section>
 
-    <aside class="mc-panel" aria-label="MC đấu giá AI">
+    <aside class="mc-panel" aria-label="Trợ lý phiên đấu giá">
       <div class="mc-heading">
-        <span class="mc-mark" aria-hidden="true">⚒</span>
+        <span class="mc-mark" aria-hidden="true">BV</span>
         <div class="mc-title-wrap">
-          <span class="mc-eyebrow">Trợ lý phiên đấu</span>
-          <h2>MC “Búa Vàng”</h2>
-          <span class="src" id="mcSrc"></span>
+          <span class="mc-eyebrow">LUÔN SẴN SÀNG HỖ TRỢ</span>
+          <h2>Trợ lý đấu giá</h2>
         </div>
       </div>
-      <p class="sub">Cập nhật diễn biến, bình luận các lượt trả giá và giải đáp câu hỏi của bạn.</p>
-      <div class="say" id="mcSay" aria-live="polite">Chưa có gì để bình luận. MC sẽ lên tiếng khi có phiên mới.</div>
+      <p class="sub">Theo dõi nhịp đấu giá và tìm câu trả lời nhanh ngay tại đây.</p>
+      <div class="say" id="mcSay" aria-live="polite">Xin chào! Bạn muốn tìm hiểu điều gì về các phiên đấu giá?</div>
       <div class="old" id="mcOld"></div>
       <div class="chips" id="chips"></div>
-      <form id="fMc" class="mc-ask"><input id="mcQ" maxlength="200" placeholder="Hỏi MC về phiên đấu…" aria-label="Hỏi MC"><button>Gửi hỏi</button></form>
-      <label><input type="checkbox" id="mcVoice"> Đọc to lời MC</label>
+      <form id="fMc" class="mc-ask"><input id="mcQ" maxlength="200" placeholder="Đặt câu hỏi…" aria-label="Hỏi trợ lý"><button aria-label="Gửi câu hỏi">Gửi</button></form>
+      <label><input type="checkbox" id="mcVoice"> Đọc câu trả lời thành tiếng</label>
     </aside>
   </div>
-</div>
+</main>
 
 <dialog id="dAuth"><form id="fAuth">
   <h2 id="authTitle">Đăng nhập</h2>
@@ -103,15 +114,15 @@
 <div id="toasts" aria-live="polite"></div>
 
 <dialog id="dWallet"><form id="fWallet">
-  <h2>Ví đấu giá</h2>
-  <p class="hint">Ví nội bộ mô phỏng cho đồ án. Tiền giữ không trừ khi bị vượt giá; chỉ trừ khi bạn thắng phiên.</p>
+  <h2>Số dư tài khoản</h2>
+  <p class="hint">Số dư chỉ dùng nội bộ để tham gia đấu giá trên nền tảng; hiện chưa hỗ trợ thanh toán tiền thật.</p>
   <div class="pbox">
     <div class="lbl">Số dư khả dụng</div>
     <div class="price num" id="walletAvailable">0 ₫</div>
     <div class="meta"><span id="walletBalance">Tổng: 0 ₫</span><span id="walletHeld">Đang giữ: 0 ₫</span></div>
   </div>
-  <label class="f">Nạp thử (₫)<input name="amount" id="walletAmount" type="number" min="10000" step="10000" value="100000" required></label>
-  <div class="row"><button type="button" class="pri" id="walletDeposit">Nạp ví mô phỏng</button><button type="button" data-close>Đóng</button></div>
+  <label class="f">Thêm số dư nội bộ (₫)<input name="amount" id="walletAmount" type="number" min="10000" step="10000" value="100000" required></label>
+  <div class="row"><button type="button" class="pri" id="walletDeposit">Thêm số dư</button><button type="button" data-close>Đóng</button></div>
   <h4>Lịch sử ví</h4>
   <div class="hist" id="walletHistory"><div>Chưa có giao dịch</div></div>
 </form></dialog>

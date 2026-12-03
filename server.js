@@ -22,10 +22,48 @@ for (const rec of Object.values(db.users || {})) {
   rec.wallet.transactions = Array.isArray(rec.wallet.transactions) ? rec.wallet.transactions : [];
 }
 let saveTimer;
-const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => fs.writeFile(DB_FILE, JSON.stringify(db), () => {}), 300); };
+const save = () => {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => fs.writeFile(DB_FILE, JSON.stringify(db), error => {
+    if (error) console.error('Could not save data.json:', error);
+  }), 300);
+};
+
+const examples = [
+  { title: 'Máy ảnh film 35mm kèm bao da', desc: 'Thiết kế cổ điển, ống kính sáng và thân máy nhỏ gọn để mang theo.', image: '/images/showcase-camera.svg', category: 'Điện tử', seller: 'LinhVintage', startPrice: 1850000, increment: 50000, hours: 48 },
+  { title: 'Đồng hồ cơ automatic mặt số xanh', desc: 'Mặt số xanh navy thanh lịch kết hợp dây kim loại sáng màu.', image: '/images/showcase-watch.svg', category: 'Thời trang', seller: 'MinhAnh', startPrice: 2400000, increment: 100000, hours: 72 },
+  { title: 'Bình gốm thủ công men rạn', desc: 'Dáng bình tối giản với sắc men trầm, phù hợp trang trí không gian sống.', image: '/images/showcase-vase.svg', category: 'Nhà cửa', seller: 'GomNhaMay', startPrice: 620000, increment: 20000, hours: 36 },
+  { title: 'Bộ đĩa than jazz tuyển chọn', desc: 'Bộ sưu tập đĩa than phong cách jazz cổ điển dành cho góc nghe nhạc.', image: '/images/showcase-vinyl.svg', category: 'Đồ sưu tầm', seller: 'HuySuuTam', startPrice: 950000, increment: 50000, hours: 60 },
+];
+
+if (!Object.keys(db.auctions || {}).length) {
+  const now = Date.now();
+  db.auctions = Object.fromEntries(examples.map((item, index) => {
+    const id = `sample-${index + 1}`;
+    return [id, {
+      id, title: item.title, desc: item.desc,
+      images: [item.image], image: item.image, category: item.category, buyNow: 0, comments: [], seller: item.seller,
+      startPrice: item.startPrice, increment: item.increment, createdAt: now - (index + 1) * 3600000,
+      endsAt: now + item.hours * 3600000, status: 'active', bids: [], winner: null, sample: true,
+    }];
+  }));
+  save();
+} else {
+  let updated = false;
+  examples.forEach((item, index) => {
+    const auction = db.auctions[`sample-${index + 1}`];
+    if (auction && auction.sample && !auction.images?.length) {
+      auction.desc = item.desc;
+      auction.image = item.image;
+      auction.images = [item.image];
+      updated = true;
+    }
+  });
+  if (updated) save();
+}
 
 // ---------- HTTP tĩnh ----------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml; charset=utf-8' };
 const server = http.createServer((req, res) => {
   if (req.method === 'POST' && req.url === '/upload') return upload(req, res);
   let p; try { p = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end(); }
@@ -236,6 +274,7 @@ const H = {
     if (!ws.user) return err(ws, 'Hãy đăng nhập để đặt giá');
     const a = db.auctions[m.id], amount = int(m.amount);
     if (!a || a.status !== 'active' || Date.now() >= a.endsAt) return err(ws, 'Phiên đấu giá đã kết thúc');
+    if (a.sample) return err(ws, 'Đây là phiên minh hoạ, không nhận trả giá');
     if (a.seller === ws.user) return err(ws, 'Bạn không thể đặt giá cho phiên của chính mình');
     const top = a.bids[a.bids.length - 1];
     if (top && top.user === ws.user) return err(ws, 'Bạn đang là người trả giá cao nhất');
@@ -293,6 +332,7 @@ const H = {
   chat(ws, m) {
     const a = db.auctions[ws.room];
     if (!a) return err(ws, 'Bạn chưa ở trong phòng nào');
+    if (a.sample) return err(ws, 'Phòng trưng bày chưa mở trao đổi');
     if (!ws.user) return err(ws, 'Hãy đăng nhập để chat');
     const text = str(m.text, 300); if (!text) return;
     if (Date.now() - (ws.lastCmt || 0) < 1000) return err(ws, 'Bạn gửi quá nhanh');
@@ -314,7 +354,7 @@ const H = {
     const q = str(m.q, 200); if (!q) return;
     if (Date.now() - (ws.lastAsk || 0) < 8000) return err(ws, 'Chờ vài giây rồi hỏi MC tiếp nhé');
     ws.lastAsk = Date.now();
-    const live = Object.values(db.auctions).filter(a => a.status === 'active').slice(0, 5)
+    const live = Object.values(db.auctions).filter(a => a.status === 'active' && !a.sample).slice(0, 5)
       .map(a => `“${a.title}” giá hiện tại ${vnd(a.bids.length ? a.bids.at(-1).amount : a.startPrice)}, bước giá ${vnd(a.increment)}`).join('; ');
     mc(`Khán giả ${ws.user} hỏi: «${q}». Các phiên đang diễn ra: ${live || 'chưa có'}.`,
       GEMINI_KEY ? 'MC đang bận, bạn hỏi lại sau nhé.' : 'MC AI chưa được bật: người vận hành cần đặt GEMINI_API_KEY.', true, ws.user);
@@ -392,8 +432,6 @@ setInterval(() => {
 }, 1000);
 setInterval(() => wss.clients.forEach(c => { if (!c.isAlive) return c.terminate(); c.isAlive = false; c.ping(); }), 30_000);
 
-server.listen(PORT, () => console.log(`Live Auction chạy tại http://localhost:${PORT} | MC AI: ${GEMINI_KEY ? 'Gemini ' + GEMINI_MODEL : 'tắt (chế độ câu mẫu)'}`));
-
 const walletOf = name => {
   const rec = name && db.users[String(name).toLowerCase()];
   if (!rec) return null;
@@ -421,3 +459,5 @@ const releaseHold = (name, auctionId) => {
   delete wallet.holds[auctionId];
   return amount;
 };
+
+server.listen(PORT, () => console.log(`Live Auction chạy tại http://localhost:${PORT} | MC AI: ${GEMINI_KEY ? 'Gemini ' + GEMINI_MODEL : 'tắt (chế độ câu mẫu)'}`));

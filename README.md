@@ -13,13 +13,14 @@ Sàn đấu giá **thời gian thực** viết bằng Node.js và **WebSocket** 
 - Chống bid phút chót (anti-sniping): bid trong 30 giây cuối sẽ cộng thêm 30 giây
 - Thông báo cá nhân: bị vượt giá, thắng phiên, bán được hàng, không ai mua
 - **MC AI (Gemini)**: bình luận trực tiếp khi có phiên mới, bid, bid phút chót, đếm ngược 30s/10s và gõ búa; khán giả có thể hỏi MC; tuỳ chọn đọc to bằng giọng trình duyệt. Không có khoá API vẫn chạy bằng câu mẫu
-- Giao diện rõ ràng: hướng dẫn 3 bước cho người mới, nhãn trạng thái (đang diễn ra / sắp kết thúc / đã kết thúc), cho biết bạn đang dẫn đầu hay bị vượt giá, lý do khi không đặt giá được
+- Giao diện chợ đấu giá responsive, nhãn trạng thái (đang diễn ra / sắp kết thúc / đã kết thúc), cho biết bạn đang dẫn đầu hay bị vượt giá, lý do khi không đặt giá được
 - Tìm kiếm, lọc (đang diễn ra / đã kết thúc / của tôi), sắp xếp
 - Lịch sử trả giá, huỷ phiên khi chưa có bid, số người đang online
 - Tự kết nối lại (exponential backoff), heartbeat ping/pong phát hiện kết nối chết
 - Lưu dữ liệu vào `data.json`, khởi động lại không mất phiên
+- Khi `data.json` chưa có phiên nào, tự thêm 4 sản phẩm trưng bày có ảnh; giao dịch bị tắt cho đến khi có sản phẩm thật
 - Giao diện sáng, dùng được bằng bàn phím, hỗ trợ mobile
-- **Ví nội bộ mô phỏng**: xem số dư khả dụng, nạp ví thử, tiền giữ khi đang bid, hoàn tiền giữ khi bị vượt giá và thanh toán tự động khi thắng phiên
+- Ví mô phỏng: nạp số dư nội bộ để tham gia đấu giá, giữ tiền khi đặt giá, hoàn tiền khi bị vượt giá và trừ số dư khi thắng phiên
 - Lịch sử đấu giá theo tài khoản: xem các phiên đã tham gia và những mức giá đã trả
 
 ## Chạy thử
@@ -28,6 +29,8 @@ npm install
 npm start          # http://localhost:3000   (đổi cổng: PORT=8080 npm start)
 ```
 Cần Node.js >= 18.
+
+Ở lần chạy đầu tiên, ứng dụng tạo dữ liệu mẫu để xem giao diện. Phiên mẫu chỉ dùng minh hoạ, không phải sản phẩm đang bán và không thể đặt giá.
 
 ### Cấu trúc frontend
 - `public/index.html`: cấu trúc trang và các hộp thoại
@@ -62,7 +65,7 @@ Mọi tin nhắn là JSON có trường `t` (loại).
 | `watch` | `id` | Bật/tắt theo dõi |
 | `askmc` | `q` | Hỏi MC AI (8 giây / lần) |
 | `wallet` | | Xem số dư, tiền đang giữ và lịch sử ví |
-| `deposit` | `amount` | Nạp ví mô phỏng |
+| `deposit` | `amount` | Nạp số dư mô phỏng vào ví |
 
 | Server → Client | Mô tả |
 |---|---|
@@ -80,7 +83,7 @@ Mọi tin nhắn là JSON có trường `t` (loại).
 - Upload ảnh qua `POST /upload` (cần đăng nhập): giới hạn 3 MB, 12 ảnh/phút/người, kiểm tra chữ ký file (JPG/PNG/GIF/WebP) thay vì tin đuôi file, tên file ngẫu nhiên; ảnh lưu trong `uploads/`
 - Mọi dữ liệu được kiểm tra phía server; giao diện dựng bằng DOM API (không `innerHTML`) để chống XSS
 - Giới hạn kích thước tin nhắn (10 KB) và tốc độ (40 tin / 10 giây / kết nối)
-- Chưa có thanh toán thật, ví tiền hay xác minh email — đây là bản demo mã nguồn mở
+- Ví chỉ mô phỏng, không tích hợp thanh toán thật hoặc xác minh email
 - Dùng HTTPS/WSS khi triển khai (đặt sau Nginx/Caddy); `data.json` phù hợp quy mô nhỏ
 
 ## Hướng phát triển (PR rất được hoan nghênh)
